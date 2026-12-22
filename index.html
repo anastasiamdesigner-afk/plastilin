@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>3D-пластилин</title>
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#1f6663;--card:#fffdf8;--ink:#1d2f2e;--soft:#e6efeb;--hot:#e4472f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 15px/1.3 Nunito,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;border-radius:12px;min-height:44px}
+button:hover{background:var(--soft)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #ffc23d;outline-offset:1px}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#live{position:fixed;left:18px;top:48px;color:#fff;font-size:14px;display:flex;gap:7px;align-items:center;min-height:0;padding:3px 10px 3px 8px;background:#0003;border-radius:20px;pointer-events:none}
+#live::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--d,#ffc23d);flex:none}
+#live.go{pointer-events:auto;cursor:pointer}
+#link{width:100%;font:600 16px Nunito,system-ui,sans-serif;padding:12px;border-radius:12px;border:2px solid #0002;background:#fff;color:var(--ink);margin:4px 0 8px}
+dialog p{font-weight:600}
+.card{position:fixed;background:var(--card);border-radius:18px;box-shadow:0 6px 0 #0003;padding:6px;display:flex;gap:2px}
+h1{position:fixed;left:20px;top:16px;margin:0;color:#fff;font:800 26px/1.1 Nunito,system-ui,sans-serif;pointer-events:none}
+#top{right:14px;top:12px}
+#top button{display:flex;align-items:center;gap:6px;padding:0 10px}
+#top [aria-pressed=true]{background:#ffc23d}
+#tools{left:14px;top:84px;flex-direction:column;max-height:calc(100% - 182px);overflow:auto;scrollbar-width:none}
+#tools button{display:flex;align-items:center;gap:10px;padding:0 14px 0 10px;text-align:left;flex:none;min-height:40px}
+#tools [aria-checked=true]{background:var(--hot);color:#fff}
+#bar{left:50%;bottom:14px;transform:translateX(-50%);align-items:center;gap:18px;padding:10px 18px;max-width:calc(100% - 28px)}
+#bar label{display:grid;gap:2px;width:130px}
+input[type=range]{width:100%;height:26px;margin:0;accent-color:var(--hot);cursor:pointer}
+#cols{flex:none;display:flex;gap:6px;align-items:center}
+#cols button{width:32px;height:32px;min-height:32px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1.5px #0003;flex:none}
+#cols [aria-checked=true]{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink)}
+#own{width:36px;height:36px;padding:0;border:0;background:none;cursor:pointer;flex:none}
+#fill{flex:none;padding:0 12px;background:var(--soft);white-space:nowrap}
+#hint{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);color:#fff;text-align:center;pointer-events:none;width:min(560px,90%);font-size:16px;text-shadow:0 1px 3px #0008}
+#menu{right:14px;top:78px;flex-direction:column;width:230px;max-height:calc(100% - 100px);overflow:auto}
+#menu p+p,#menu button+p{margin-top:12px;border-top:2px solid var(--soft);padding-top:10px}
+#menu button{text-align:left;padding:0 14px}
+#menu p{margin:6px 14px;font-size:14px}
+dialog{border:0;border-radius:20px;padding:22px;background:var(--card);color:var(--ink);max-width:min(620px,calc(100% - 32px));user-select:text}
+dialog::backdrop{background:#0b2b2acc}
+dialog h2{margin:0 0 12px;font:800 24px/1.1 Nunito,system-ui,sans-serif}
+dialog img{display:block;width:100%;max-height:56vh;object-fit:contain;border-radius:12px;background:var(--bg)}
+dialog dl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px 16px;margin:0;font-weight:600}
+dialog dt{font-weight:800}dialog dd{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.row button{padding:0 18px;background:var(--soft)}
+.row .go{background:var(--hot);color:#fff}
+#load{position:fixed;inset:0;display:grid;place-content:center;color:#fff;font-size:18px;text-align:center;padding:24px;pointer-events:none}
+@media(max-width:1020px){#top span{display:none}#top button{padding:0 9px}}
+#mini{right:14px;bottom:92px;flex-direction:column;gap:4px;padding:0;width:240px;background:none;box-shadow:none}
+#minicv{height:150px;border-radius:12px;box-shadow:0 0 0 3px #7fe3ff,0 6px 0 #0003;pointer-events:none}
+#mini .r{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;background:var(--card);border-radius:14px}#minicopy{background:var(--card)!important}#mini .r b{flex:1;font-size:14px}
+#mini button,#ref button{min-height:36px;padding:0 10px;background:var(--soft);font-size:14px}
+#miniopen{position:fixed;right:14px;bottom:92px;background:var(--card);box-shadow:0 6px 0 #0003;padding:0 14px;border-radius:16px}
+#ref{right:14px;top:84px;width:300px;height:max(170px,calc(100vh - 440px));flex-direction:column;gap:6px;resize:both;overflow:hidden;min-width:200px;min-height:160px;max-width:calc(100% - 28px);max-height:calc(100% - 100px)}
+#refbar{display:flex;align-items:center;gap:4px;cursor:move;touch-action:none;flex:none}#refbar b{flex:1;padding-left:6px;font-size:15px}#refn{font-size:13px;opacity:.7;padding:0 4px}
+#refimg{flex:1;min-height:0;width:100%;object-fit:contain;border-radius:10px;background:#fff;-webkit-user-drag:none}
+#refempty{flex:1;display:grid;place-content:center;text-align:center;padding:10px;font-weight:600;font-size:14px;border:2px dashed #0003;border-radius:12px;cursor:pointer}
+.tag{position:fixed;left:0;top:0;padding:3px 9px;border-radius:10px;color:#1d2f2e;font-size:14px;pointer-events:none;white-space:nowrap;box-shadow:0 2px 0 #0003}
+#top [aria-pressed=true]{background:#ffc23d}
+@media(max-width:820px),(max-height:640px){
+ #mini{bottom:150px;width:170px}#minicv{height:110px}#miniopen{bottom:150px}#ref{width:220px;height:240px}
+ #tools{left:8px;right:8px;top:auto;bottom:8px;flex-direction:row;overflow-x:auto}
+ #tools button{flex-direction:column;gap:1px;font-size:13px;padding:5px 10px;margin:auto}
+ #bar{bottom:84px;gap:12px;padding:6px 12px;width:max-content;overflow-x:auto;scrollbar-width:none}
+ #bar label{width:92px;flex:none;font-size:13px}#fl{display:none}
+ #hint{bottom:158px;font-size:15px}
+}
+@media(max-width:480px){h1{top:74px;left:14px;font-size:20px}#top{left:8px;right:8px;top:8px;justify-content:space-between;overflow-x:auto;scrollbar-width:none}#top button{flex:none}#live{top:100px;left:12px}#bar{left:8px;right:8px;width:auto;transform:none;max-width:none}#menu{top:70px}}
+</style>
+<canvas id="view" tabindex="0" aria-label="Комочек пластилина. Лепите мышкой или пальцем"></canvas>
+<h1>3D-пластилин</h1>
+<button id="live" hidden></button>
+<div id="load">Разминаем пластилин…</div>
+<div id="top" class="card">
+ <button id="undo" title="Отменить (Ctrl+Z)" aria-label="Отменить"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+ <button id="redo" title="Вернуть (Ctrl+Shift+Z)" aria-label="Вернуть"><svg viewBox="0 0 24 24"><path d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+ <button id="sym" aria-pressed="false" title="Зеркало: лепить обе стороны сразу (X)" aria-label="Зеркало"><svg viewBox="0 0 24 24"><path d="M12 3v18M9 7 3 17h6zM15 7l6 10h-6z"/></svg><span>Зеркало</span></button>
+ <button id="home" title="Вернуть вид спереди (F)" aria-label="Вид спереди"><svg viewBox="0 0 24 24"><path d="m4 11 8-7 8 7v9H4zM10 20v-6h4v6"/></svg><span>Вид</span></button>
+ <button id="shot" title="Сделать снимок" aria-label="Снимок"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Снимок</span></button>
+ <button id="new" aria-expanded="false" title="Добавить кусочек или начать заново" aria-label="Добавить кусочек"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Кусочек</span></button>
+ <button id="refbtn" aria-pressed="false" title="Окошко с образцом: картинка, которую видят все" aria-label="Образец"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span>Образец</span></button>
+ <button id="help" title="Подсказки" aria-label="Подсказки"><svg viewBox="0 0 24 24"><path d="M8 9a4 4 0 1 1 5.5 3.7c-1 .5-1.500 1-1.500 2.300M12 19v.1"/></svg></button>
+ <button id="invite" hidden title="Лепить вместе с учеником" aria-label="Лепить вместе"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.500 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 7M18 14c2 .7 3.200 2.700 3.500 6"/></svg><span>Вместе</span></button>
+</div>
+<div id="menu" class="card" hidden></div>
+<div id="tools" class="card" role="radiogroup" aria-label="Инструменты"></div>
+<div id="tags"></div>
+<div id="mini" class="card" hidden><div class="r"><b id="mininame">Так видит ученик</b><button id="minihide" aria-label="Спрятать">Спрятать</button></div><div id="minicv"></div><button id="minicopy">Смотреть так же</button></div>
+<button id="miniopen" hidden>Показать, как видит</button>
+<div id="ref" class="card" hidden><div id="refbar"><b>Образец</b><span id="refn"></span><button id="refprev" aria-label="Предыдущая картинка">‹</button><button id="refnext" aria-label="Следующая картинка">›</button><button id="refadd" title="Добавить картинку">Добавить</button><button id="refdel" title="Убрать эту картинку">Убрать</button><button id="refmin" aria-label="Свернуть">✕</button></div>
+<img id="refimg" alt="Образец для лепки" hidden><div id="refempty">Нажми сюда, чтобы выбрать картинку, или вставь её через Ctrl+V. Её увидят все, кто лепит вместе.</div></div>
+<input type="file" id="reffile" accept="image/*" multiple hidden>
+<p id="hint">Потяни комочек, и он вытянется. Чтобы крутить, тяни за пустое место.</p>
+<div id="bar" class="card">
+ <label id="pz" hidden>Размер кусочка<input id="psize" type="range" min="20" max="300" value="100"></label>
+ <label id="sl">Размер<input id="size" type="range" min="8" max="100" value="42"></label>
+ <label id="fl">Сила<input id="force" type="range" min="10" max="100" value="50"></label>
+ <div id="cols" role="radiogroup" aria-label="Цвет пластилина"></div>
+ <button id="fill" title="Покрасить весь пластилин выбранным цветом">Покрасить всё</button>
+</div>
+<dialog id="photo"><h2>Снимок готов</h2><img id="pic" alt="Снимок вашей лепки"><div class="row"><button class="go" id="savepng" hidden>Скачать картинку</button><button id="savestl" hidden>Скачать 3D-модель (STL)</button><button data-close>Лепить дальше</button></div><p id="msg" style="margin:12px 0 0;font-size:14px">Картинку можно сохранить: правая кнопка мыши (или долгое нажатие), затем «Сохранить изображение».</p></dialog>
+<dialog id="share"><h2>Лепить вместе</h2>
+<p id="sh1">Создай ссылку и отправь её ученику. По ней откроется твоя фигура, и вы будете лепить её вдвоём. Аккаунт ему не нужен.</p>
+<label style="display:grid;gap:4px;margin-bottom:10px;font-weight:800">Как тебя подписать для другого<input id="nm" maxlength="20" placeholder="Например, Мария" style="font:600 16px Nunito,system-ui,sans-serif;padding:10px;border-radius:12px;border:2px solid #0002"></label>
+<div id="sh2" hidden><input id="link" readonly aria-label="Ссылка для ученика"><p>Ссылка работает, пока эта страница открыта у тебя. Она не меняется, её можно сохранить для следующих уроков.</p></div>
+<p id="shs" role="status" style="font-weight:800;color:var(--hot)" hidden></p>
+<div class="row"><button class="go" id="mk">Создать ссылку</button><button class="go" id="copy" hidden>Скопировать ссылку</button><button id="stopsh" hidden>Закончить</button><button data-close>Закрыть</button></div></dialog>
+<dialog id="info"><h2>Как лепить</h2><dl>
+<dt>Лепить</dt><dd>Выбери инструмент и веди левой кнопкой по пластилину</dd>
+<dt>Крутить</dt><dd>Тяни за пустое место или правой кнопкой где угодно</dd>
+<dt>Ближе и дальше</dt><dd>Колёсико мыши</dd>
+<dt>Сдвинуть вид</dt><dd>Shift и правая кнопка, или средняя кнопка</dd>
+<dt>На планшете</dt><dd>Один палец лепит, два пальца крутят и приближают</dd>
+<dt>Быстро сгладить</dt><dd>Держи Shift и веди по пластилину</dd>
+<dt>Кусочки</dt><dd>«Убрать» удаляет кусочек (или наведи мышку и нажми Delete). «Размер» уменьшает и увеличивает кусочек ползунком. Кнопка «Кусочек» добавляет новый кусок пластилина рядом с фигурой: шарик, кубик, колбаску или лепёшку. Инструмент «Копия» делает копию кусочка, на который нажмёшь. «Двигать» переносит кусочек целиком</dd>
+<dt>Клавиши</dt><dd>1–9 и 0 первые инструменты, Delete убрать кусочек, [ и ] размер, X зеркало, F вид спереди, Ctrl+Z отмена</dd>
+<dt>Вдвоём</dt><dd>Нажми «Вместе», создай ссылку и отправь её. Пока твоя страница открыта, вы лепите одну фигуру. Кружок другого цвета показывает, где работает второй. «Отменить» убирает последнее действие, чьё бы оно ни было</dd>
+<dt>Образец</dt><dd>Кнопка «Образец» открывает окошко с картинкой. Картинку можно выбрать, перетащить или вставить через Ctrl+V. Её видят все, кто лепит вместе. Окошко можно двигать за верх и тянуть за угол</dd>
+<dt>Сохранение</dt><dd>Лепка сама сохраняется в браузере у того, кто создал ссылку</dd>
+</dl><div class="row"><button class="go" data-close>Понятно</button></div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const TOOLS=[
+ ['grab','Тянуть','M12 21V8M7 12l5-5 5 5M6 3h12','Потяни комочек, и он вытянется. Чтобы крутить, тяни за пустое место.'],
+ ['hook','Хвостик','M4 20c0-7 9-3 9-9 0-4-5-4-5-1M13 11c1-5 4-7 7-7','Веди в сторону, и вырастет хвостик, лапка или рожок.'],
+ ['add','Налепить','M3 19h18M6 19c0-8 12-8 12 0M12 3v5M9.500 5.500h5','Веди по пластилину, чтобы добавить ещё слой выбранного цвета.'],
+ ['push','Вдавить','M3 8h5c0 8 8 8 8 0h5M12 2v8M9.500 7.500 12 10l2.500-2.500','Веди или держи, чтобы сделать ямку.'],
+ ['smooth','Сгладить','M3 9c3-4 6 4 9 0s6 4 9 0M4 17h16','Веди по неровностям, и они разгладятся.'],
+ ['flat','Сплющить','M4 5h16M4 19h16M12 8v8M9 13.500l3 2.500 3-2.500','Веди, чтобы сделать место плоским.'],
+ ['pinch','Щипок','M3 12h6M15 12h6M6.500 9 9.500 12l-3 3M17.500 9l-3 3 3 3','Веди, чтобы собрать острый край или складку.'],
+ ['ball','Шарик','M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M8.500 10a4 4 0 0 1 3-2.500','Нажми на пластилин, и туда прилепится шарик. Хорошо для глаз и носа.'],
+ ['move','Двигать','M12 3v18M3 12h18M9.500 5.500 12 3l2.500 2.500M9.500 18.500 12 21l2.500-2.500M5.500 9.500 3 12l2.500 2.500M18.500 9.500 21 12l-2.500 2.500','Возьми шарик и перетащи его целиком.'],
+ ['copy','Копия','M8 8h11v11H8zM5 16V5h11','Нажми на кусочек, и рядом появится его копия. Потом передвинь её инструментом «Двигать».'],
+ ['scale','Размер','M4 20 20 4M14 4h6v6M10 20H4v-6','Нажми на кусочек, а потом двигай ползунок «Размер кусочка» внизу.'],
+ ['del','Убрать','M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13','Нажми на кусочек, и он исчезнет. Ещё можно навести на кусочек и нажать Delete.'],
+ ['paint','Красить','M14 4l6 6-8 7-5-5zM7 12c-4 1-2 5-5 7 4 2 9 0 9-3','Веди по пластилину, чтобы покрасить его.']];
+const COLS=[['Красный','#e4472f'],['Оранжевый','#f58a1f'],['Жёлтый','#ffcb2e'],['Зелёный','#5fb443'],['Голубой','#3aa5e0'],['Фиолетовый','#8658c4'],['Розовый','#f283ae'],['Коричневый','#8a5533'],['Белый','#f7f3ea'],['Чёрный','#2b2b30']];
+const SHAPES=[['ball','Комочек'],['cube','Кубик'],['roll','Колбаска'],['cake','Лепёшка']];
+$('tools').innerHTML=TOOLS.map((t,i)=>`<button role="radio" data-t="${t[0]}" title="${t[1]} (${(i+1)%10})"><svg viewBox="0 0 24 24"><path d="${t[2]}"/></svg>${t[1]}</button>`).join('');
+$('cols').innerHTML=COLS.map(c=>`<button role="radio" data-c="${c[1]}" style="--c:${c[1]}" title="${c[0]}" aria-label="${c[0]}"></button>`).join('')+'<input id="own" type="color" value="#3ac7b0" title="Свой цвет" aria-label="Свой цвет">';
+$('menu').innerHTML='<p>Добавить ещё кусочек рядом</p>'+SHAPES.map(s=>`<button data-a="${s[0]}">${s[1]}</button>`).join('')+'<p>Начать заново (всё уберётся)</p>'+SHAPES.map(s=>`<button data-s="${s[0]}">${s[1]}</button>`).join('');
+
+/* ---------- Сетка: растёт сама там, где её растягивают ---------- */
+const MV=130000,MF=MV*2;
+const P=new Float32Array(MV*3),N=new Float32Array(MV*3),C=new Float32Array(MV*3),I=new Uint32Array(MF*3);
+const mark=new Uint8Array(MV);
+const mk=()=>({W:new Float32Array(MV),W2:new Float32Array(MV),on:false,tool:'grab',r:.3,f:1,col:[.7,.1,.05],sym:false,c:null,t:0});
+const me=mk(),all=[me]; // у каждого, кто лепит, свой «захват»
+let VF=[],nV=0,nF=0,freeV=[],freeF=[];
+const alive=v=>VF[v].length>0;
+const newV=()=>{if(freeV.length)return freeV.pop();VF[nV]=[];return nV++};
+const newF=()=>freeF.length?freeF.pop():nF++;
+const drop=(a,x)=>{const i=a.indexOf(x);if(i>=0){a[i]=a[a.length-1];a.pop()}};
+function setF(f,a,b,c){I[f*3]=a;I[f*3+1]=b;I[f*3+2]=c;VF[a].push(f);VF[b].push(f);VF[c].push(f)}
+function rebuild(){VF=[];freeV=[];freeF=[];for(let v=0;v<nV;v++)VF[v]=[];
+ for(let f=0;f<nF;f++){const a=I[f*3],b=I[f*3+1],c=I[f*3+2];if(a===b)freeF.push(f);else{VF[a].push(f);VF[b].push(f);VF[c].push(f)}}
+ for(let v=0;v<nV;v++)if(!VF[v].length)freeV.push(v);for(const x of all){x.W.fill(0);x.W2.fill(0)}}
+function normals(){N.fill(0,0,nV*3);
+ for(let i=0,e=nF*3;i<e;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;if(a===b)continue;
+  const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
+  const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;
+  N[a]+=x;N[a+1]+=y;N[a+2]+=z;N[b]+=x;N[b+1]+=y;N[b+2]+=z;N[c]+=x;N[c+1]+=y;N[c+2]+=z}
+ for(let i=0,e=nV*3;i<e;i+=3){const l=Math.hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}}
+const len2=(a,b)=>{a*=3;b*=3;const x=P[a]-P[b],y=P[a+1]-P[b+1],z=P[a+2]-P[b+2];return x*x+y*y+z*z};
+function split(a,b){
+ if(nV>=MV-2&&!freeV.length||nF>=MF-4&&freeF.length<4)return;
+ const fs=VF[a].filter(f=>I[f*3]===b||I[f*3+1]===b||I[f*3+2]===b);
+ const m=newV(),A=a*3,B=b*3,M=m*3;
+ for(let k=0;k<3;k++){P[M+k]=(P[A+k]+P[B+k])/2;C[M+k]=(C[A+k]+C[B+k])/2;N[M+k]=(N[A+k]+N[B+k])/2}
+ // лёгкая выпуклость, чтобы новые точки ложились на круглую поверхность
+ if(N[A]*N[B]+N[A+1]*N[B+1]+N[A+2]*N[B+2]>.6){
+  let da=0,db=0;for(let k=0;k<3;k++){da+=(P[M+k]-P[A+k])*N[A+k];db+=(P[M+k]-P[B+k])*N[B+k]}
+  for(let k=0;k<3;k++)P[M+k]-=.25*(da*N[A+k]+db*N[B+k])}
+ for(const{W,W2}of all){W[m]=(W[a]+W[b])/2;W2[m]=(W2[a]+W2[b])/2}mark[m]=mark[a]|mark[b];
+ for(const f of fs){const o=f*3,t=[I[o],I[o+1],I[o+2]];
+  const u=t.map(v=>v===a?m:v);for(let k=0;k<3;k++)if(t[k]===b)I[o+k]=m;
+  drop(VF[b],f);VF[m].push(f);setF(newF(),u[0],u[1],u[2])}}
+function ring(v){const s=new Set;for(const f of VF[v])for(let k=0;k<3;k++)s.add(I[f*3+k]);s.delete(v);return s}
+function collapse(a,b){
+ const ra=ring(a),rb=ring(b);let com=0;for(const v of ra)if(rb.has(v)){com++;if(VF[v].length<=4)return}
+ if(com!==2||ra.size+rb.size>14)return;
+ const A=a*3,B=b*3,q=[(P[A]+P[B])/2,(P[A+1]+P[B+1])/2,(P[A+2]+P[B+2])/2];
+ const nor=(f,x)=>{const p=[0,1,2].map(k=>{const v=I[f*3+k];return x&&(v===a||v===b)?q:[P[v*3],P[v*3+1],P[v*3+2]]});
+  const u=p[1].map((n,i)=>n-p[0][i]),w=p[2].map((n,i)=>n-p[0][i]);return[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]]};
+ const has=(f,v)=>I[f*3]===v||I[f*3+1]===v||I[f*3+2]===v;
+ for(const v of[a,b])for(const f of VF[v]){if(has(f,a)&&has(f,b))continue;const n=nor(f),m=nor(f,1);if(n[0]*m[0]+n[1]*m[1]+n[2]*m[2]<=0)return}
+ for(let k=0;k<3;k++){P[A+k]=q[k];C[A+k]=(C[A+k]+C[B+k])/2}
+ for(const{W,W2}of all){W[a]=(W[a]+W[b])/2;W2[a]=(W2[a]+W2[b])/2;W[b]=W2[b]=0}
+ for(const f of VF[b].slice()){const o=f*3;
+  if(has(f,a)){for(let k=0;k<3;k++){const v=I[o+k];if(v!==b)drop(VF[v],f)}I[o]=I[o+1]=I[o+2]=0;freeF.push(f)}
+  else{for(let k=0;k<3;k++)if(I[o+k]===b)I[o+k]=a;VF[a].push(f)}}
+ VF[b]=[];mark[b]=0;freeV.push(b)}
+// делим длинные рёбра и склеиваем слишком короткие там, где стоит mark
+function refine(L,S){const L2=L*L,S2=S*S;let any=false;
+ for(let pass=0;pass<5;pass++){let n=0;
+  for(let f=0,e=nF;f<e;f++){const a=I[f*3],b=I[f*3+1],c=I[f*3+2];if(a===b||!(mark[a]||mark[b]||mark[c]))continue;
+   const x=len2(a,b),y=len2(b,c),z=len2(c,a),m=Math.max(x,y,z);
+   if(m>L2){n++;m===x?split(a,b):m===y?split(b,c):split(c,a)}}
+  if(!n)break;any=true}
+ if(S)for(let f=0;f<nF;f++){const a=I[f*3],b=I[f*3+1],c=I[f*3+2];if(a===b||!(mark[a]&&mark[b]&&mark[c]))continue;
+  const x=len2(a,b),y=len2(b,c),z=len2(c,a),m=Math.min(x,y,z);
+  if(m<S2){any=true;m===x?collapse(a,b):m===y?collapse(b,c):collapse(c,a)}}
+ if(any)topo=true}
+
+function ico(level){const t=(1+Math.sqrt(5))/2;
+ let v=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(p=>{const l=Math.hypot(...p);return p.map(x=>x/l)});
+ let f=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+ while(level--){const mm=new Map,mid=(a,b)=>{const k=a<b?a*1e6+b:b*1e6+a;let i=mm.get(k);if(i===undefined){const p=v[a].map((x,j)=>x+v[b][j]),l=Math.hypot(...p);i=v.push(p.map(x=>x/l))-1;mm.set(k,i)}return i};
+  f=f.flatMap(([a,b,c])=>{const x=mid(a,b),y=mid(b,c),z=mid(c,a);return[[a,x,z],[b,y,x],[c,z,y],[x,y,z]]})}
+ return{v,f}}
+function addMesh(g,fn,col){const id=g.v.map(p=>{const i=newV(),q=fn(p);for(let k=0;k<3;k++){P[i*3+k]=q[k];C[i*3+k]=col[k];N[i*3+k]=p[k]}for(const x of all)x.W[i]=x.W2[i]=0;mark[i]=0;return i});
+ for(const[a,b,c]of g.f)setF(newF(),id[a],id[b],id[c]);topo=true;return id}
+const FORMS={
+ ball:p=>{const[x,y,z]=p,r=1+.035*Math.sin(3*x+1)*Math.cos(2.500*y)+.03*Math.sin(4*z+2*y)+.02*Math.sin(5*x-3*z);return[x*r*1.03,y*r*.93,z*r]},
+ cube:p=>{const l=Math.pow(p[0]**6+p[1]**6+p[2]**6,1/6);return p.map(x=>x/l*.8)},
+ roll:p=>{const r=.45;return[p[0]*r+Math.max(-1,Math.min(1,p[0]*1.6))*1,p[1]*r,p[2]*r]},
+ cake:p=>{const h=Math.hypot(p[0],p[2]),l=Math.pow(h**4+p[1]**4,1/4);return[p[0]/l*1.2,p[1]/l*.3,p[2]/l*1.2]}};
+function start(form,color){nV=nF=0;VF=[];freeV=[];freeF=[];addMesh(ico(5),FORMS[form]||FORMS.ball,color);mark.fill(1,0,nV);refine(.055,0);mark.fill(0,0,nV);for(const x of all){x.W.fill(0);x.W2.fill(0)}fresh()}
+
+/* ---------- Сцена ---------- */
+let topo=true,dirty=true,tool='grab',color=[1,0,0],sym=false,strokes=0;
+const lin=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]};
+const cv=$('view');let R,scene,cam,geo,mesh,board,ringL,key;
+const orb={th:.35,ph:1.3,d:5.6,x:0,y:0,z:0},home={...orb};
+function initGL(){
+ R=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:false});
+ R.setPixelRatio(Math.min(devicePixelRatio||1,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+ R.toneMapping=THREE.NoToneMapping;
+ scene=new THREE.Scene;scene.background=new THREE.Color('#1f6663');
+ cam=new THREE.PerspectiveCamera(36,1,.05,60);
+ scene.add(new THREE.HemisphereLight('#f4fbff','#8aa39b',1.7));
+ key=new THREE.DirectionalLight('#fff3df',2.1);key.position.set(-3.500,6,4);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+ Object.assign(key.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.5,far:18});key.shadow.normalBias=.03;key.shadow.radius=5;scene.add(key);
+ const rim=new THREE.DirectionalLight('#9fe8ff',.7);rim.position.set(4,2,-5);scene.add(rim);
+ // деревянный круг
+ const t=document.createElement('canvas');t.width=t.height=1024;const g=t.getContext('2d');g.fillStyle='#e2b27a';g.fillRect(0,0,1024,1024);
+ for(let i=0;i<150;i++){g.strokeStyle=`rgba(${i%3?'150,95,45':'255,225,175'},${.08+.12*Math.abs(Math.sin(i*7))})`;g.lineWidth=1+3*Math.abs(Math.sin(i*3.1));g.beginPath();const y=i*7;g.moveTo(0,y);for(let x=0;x<=1024;x+=32)g.lineTo(x,y+7*Math.sin(x/170+i*.15)+4*Math.sin(x/60+i*.05));g.stroke()}
+ g.fillStyle='rgba(90,55,25,.35)';for(const y of[256,512,768])g.fillRect(0,y,1024,3);
+ const tx=new THREE.CanvasTexture(t);tx.colorSpace=THREE.SRGBColorSpace;tx.anisotropy=4;
+ board=new THREE.Group;const side=new THREE.MeshStandardMaterial({color:'#c08a50',roughness:.8}),
+ disc=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.55,.16,96),[side,new THREE.MeshStandardMaterial({map:tx,roughness:.75}),side]);
+ disc.position.y=-.08;disc.receiveShadow=true;board.add(disc);scene.add(board);
+ geo=new THREE.BufferGeometry;
+ const at=(n,a)=>{const b=new THREE.BufferAttribute(a,3);b.setUsage(THREE.DynamicDrawUsage);geo.setAttribute(n,b)};
+ at('position',P);at('normal',N);at('color',C);const ix=new THREE.BufferAttribute(I,1);ix.setUsage(THREE.DynamicDrawUsage);geo.setIndex(ix);
+ const mat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.52,clearcoat:.18,clearcoatRoughness:.5,sheen:.25,sheenRoughness:.6});
+ mat.onBeforeCompile=s=>{ // мелкие неровности, как от пальцев
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vO;
+float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float bm(vec3 p){return n3(p*5.)*.6+n3(p*17.+4.)*.12;}`)
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+{float e=.012,b0=bm(vO);vec3 g=vec3(bm(vO+vec3(e,0,0))-b0,bm(vO+vec3(0,e,0))-b0,bm(vO+vec3(0,0,e))-b0)/e;g=(viewMatrix*vec4(g,0.)).xyz;normal=normalize(normal-.06*(g-dot(g,normal)*normal));}`)};
+ mesh=new THREE.Mesh(geo,mat);mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;scene.add(mesh);
+ const pts=[];for(let i=0;i<64;i++)pts.push(new THREE.Vector3(Math.cos(i/32*Math.PI),Math.sin(i/32*Math.PI),0));
+ ringL=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:'#fff',transparent:true,opacity:.9,depthTest:false}));ringL.visible=false;scene.add(ringL);
+}
+function place(){const s=Math.sin(orb.ph);cam.position.set(orb.x+orb.d*s*Math.sin(orb.th),orb.y+orb.d*Math.cos(orb.ph),orb.z+orb.d*s*Math.cos(orb.th));cam.lookAt(orb.x,orb.y,orb.z);cam.updateMatrixWorld();board.visible=cam.position.y>board.position.y;dirty=true}
+function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?2*Math.atan(Math.tan(.314)*Math.min(1.7,h/w))*57.3:36;
+ const side=w>820&&h>640;cam.setViewOffset(w,h,side?-60:0,side?22:46,w,h);cam.updateProjectionMatrix();dirty=true}
+function sit(){let m=1e9;for(let v=0;v<nV;v++)if(VF[v].length&&P[v*3+1]<m)m=P[v*3+1];board.position.y=m+.01;place()}
+function push(){normals();for(const k in geo.attributes){const a=geo.attributes[k];a.clearUpdateRanges();a.addUpdateRange(0,nV*3);a.needsUpdate=true}
+ if(topo){geo.index.clearUpdateRanges();geo.index.addUpdateRange(0,nF*3);geo.index.needsUpdate=true;geo.setDrawRange(0,nF*3);topo=false}dirty=true}
+function fresh(){topo=true;push();sit()}
+
+/* ---------- Луч ---------- */
+const rc=new THREE.Raycaster,v2=new THREE.Vector2;
+function ray(x,y){v2.set(x/innerWidth*2-1,1-y/innerHeight*2);rc.setFromCamera(v2,cam);return rc.ray}
+function hit(o,d){let best=1e9,bf=-1;const ox=o.x,oy=o.y,oz=o.z,dx=d.x,dy=d.y,dz=d.z;
+ for(let i=0,e=nF*3;i<e;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;if(a===b)continue;
+  const ax=P[a],ay=P[a+1],az=P[a+2],ux=P[b]-ax,uy=P[b+1]-ay,uz=P[b+2]-az,vx=P[c]-ax,vy=P[c+1]-ay,vz=P[c+2]-az;
+  const px=dy*vz-dz*vy,py=dz*vx-dx*vz,pz=dx*vy-dy*vx,det=ux*px+uy*py+uz*pz;if(det<1e-12)continue;
+  const tx=ox-ax,ty=oy-ay,tz=oz-az,u=tx*px+ty*py+tz*pz;if(u<0||u>det)continue;
+  const qx=ty*uz-tz*uy,qy=tz*ux-tx*uz,qz=tx*uy-ty*ux,v=dx*qx+dy*qy+dz*qz;if(v<0||u+v>det)continue;
+  const t=(vx*qx+vy*qy+vz*qz)/det;if(t>0&&t<best){best=t;bf=i/3}}
+ if(bf<0)return null;const n=[0,0,0];for(let k=0;k<3;k++)for(let j=0;j<3;j++)n[j]+=N[I[bf*3+k]*3+j];const l=Math.hypot(...n)||1;
+ return{p:[ox+dx*best,oy+dy*best,oz+dz*best],n:n.map(x=>x/l),f:bf}}
+
+/* ---------- Кисти ---------- */
+const radius=()=>{const s=$('size').value/100;return .05+s*s*.95+s*.12};
+const fall=t=>{if(t>=1)return 0;t=t<.15?0:(t-.15)/.85;const s=1-t;return s*s*(3-2*s)};
+const mir=p=>[-p[0],p[1],p[2]];
+const detail=r=>Math.max(.018,Math.min(.05,r*.14));
+function zone(c,r,w){const r2=r*r,out=[];for(let v=0,i=0;v<nV;v++,i+=3){const x=P[i]-c[0],y=P[i+1]-c[1],z=P[i+2]-c[2],d=x*x+y*y+z*z;if(d<r2&&VF[v].length){out.push(v);if(w)w[v]=fall(Math.sqrt(d)/r)}}return out}
+function dens(c,r,S,tool){const z=zone(c,r*1.1);for(const v of z)mark[v]=1;refine(tool==='paint'?Math.max(.012,Math.min(.04,r*.1)):detail(r),S);mark.fill(0,0,nV)}
+function weigh(x){x.W.fill(0,0,nV);x.W2.fill(0,0,nV);zone(x.c,x.r,x.W);if(x.sym)zone(mir(x.c),x.r,x.W2)}
+function shift({W,W2},d,r){ // тянем всё, что захвачено
+ for(let v=0,i=0;v<nV;v++,i+=3){let a=W[v],b=W2[v];if(!(a+b))continue;const s=a+b>1?1/(a+b):1;a*=s;b*=s;P[i]+=d[0]*(a-b);P[i+1]+=d[1]*(a+b);P[i+2]+=d[2]*(a+b);mark[v]=1}
+ if(r)refine(detail(r),.009);mark.fill(0,0,nV)}
+function relax(z,k,w,tang){const q=new Float32Array(z.length*3);
+ z.forEach((v,j)=>{let x=0,y=0,s=0,n=0;for(const f of VF[v])for(let m=0;m<3;m++){const u=I[f*3+m];if(u!==v){x+=P[u*3];y+=P[u*3+1];s+=P[u*3+2];n++}}
+  let dx=x/n-P[v*3],dy=y/n-P[v*3+1],dz=s/n-P[v*3+2];if(tang){const t=dx*N[v*3]+dy*N[v*3+1]+dz*N[v*3+2];dx-=t*N[v*3];dy-=t*N[v*3+1];dz-=t*N[v*3+2]}
+  const g=k*w[j];q[j*3]=dx*g;q[j*3+1]=dy*g;q[j*3+2]=dz*g});
+ z.forEach((v,j)=>{for(let k=0;k<3;k++)P[v*3+k]+=q[j*3+k]})}
+function dab(x,c,n,dt){const t=x.tool,r=x.r,color=x.col; // одно прикосновение
+ dens(c,r,t==='smooth'?detail(r)*.4:t==='paint'?0:.009,t);
+ let z=zone(c,r);const k=x.f*Math.min(2.500,dt*60);
+ if(t!=='smooth')z=z.filter(v=>N[v*3]*n[0]+N[v*3+1]*n[1]+N[v*3+2]*n[2]>-.15);
+ if(!z.length)return;
+ const w=z.map(v=>fall(Math.hypot(P[v*3]-c[0],P[v*3+1]-c[1],P[v*3+2]-c[2])/r));
+ let a=[0,0,0],m=[0,0,0],s=1e-9;z.forEach((v,j)=>{const g=w[j];s+=g;for(let i=0;i<3;i++){a[i]+=N[v*3+i]*g;m[i]+=P[v*3+i]*g}});
+ const l=Math.hypot(...a)||1;a=a.map(x=>x/l);m=m.map(x=>x/s);
+ if(t==='smooth'){for(let i=0;i<3;i++)relax(z,Math.min(.8,.35*k),w);return}
+ z.forEach((v,j)=>{const g=w[j],o=v*3;
+  if(t==='add'||t==='push'){const h=(t==='add'?1:-1)*g*r*.035*k;for(let i=0;i<3;i++)P[o+i]+=a[i]*h}
+  if(t==='flat'){const h=((P[o]-m[0])*a[0]+(P[o+1]-m[1])*a[1]+(P[o+2]-m[2])*a[2])*Math.min(.9,g*.3*k);for(let i=0;i<3;i++)P[o+i]-=a[i]*h}
+  if(t==='pinch'){const d=[0,1,2].map(i=>c[i]-P[o+i]),h=d[0]*a[0]+d[1]*a[1]+d[2]*a[2];for(let i=0;i<3;i++)P[o+i]+=(d[i]-a[i]*h)*g*.07*k+a[i]*g*r*.008*k}
+  if(t==='add'||t==='paint'){const q=t==='paint'?Math.min(1,g*1.8*k):Math.min(1,g*.35*k);for(let i=0;i<3;i++)C[o+i]+=(color[i]-C[o+i])*q}});
+ if(t!=='paint')relax(z,t==='pinch'?.3:.12,w,t==='add')}
+function near(c){let b=0,m=1e9;for(let v=0,i=0;v<nV;v++,i+=3){if(!VF[v].length)continue;const d=(P[i]-c[0])**2+(P[i+1]-c[1])**2+(P[i+2]-c[2])**2;if(d<m){m=d;b=v}}return b}
+function copyPiece(set,d){const fs=new Set;for(const v of set)for(const f of VF[v])fs.add(f);const map=new Map;
+ for(const v of set){const i=newV();map.set(v,i);for(let k=0;k<3;k++){P[i*3+k]=P[v*3+k]+d[k];C[i*3+k]=C[v*3+k];N[i*3+k]=N[v*3+k]}for(const x of all)x.W[i]=x.W2[i]=0;mark[i]=0}
+ for(const f of fs){const a=map.get(I[f*3]),b=map.get(I[f*3+1]),c=map.get(I[f*3+2]);if(a!==undefined&&b!==undefined&&c!==undefined)setF(newF(),a,b,c)}topo=true}
+
+function countAlive(){let n=0;for(let v=0;v<nV;v++)if(VF[v].length)n++;return n}
+function base(set){let x=0,z=0,y=1e9,n=0;for(const v of set){x+=P[v*3];z+=P[v*3+2];y=Math.min(y,P[v*3+1]);n++}return[x/n,y,z/n]}
+function removePiece(set){const fs=new Set;for(const v of set)for(const f of VF[v])fs.add(f);
+ for(const f of fs){for(let k=0;k<3;k++)drop(VF[I[f*3+k]],f);I[f*3]=I[f*3+1]=I[f*3+2]=0;freeF.push(f)}
+ for(const v of set){VF[v]=[];mark[v]=0;freeV.push(v);for(const x of all)x.W[v]=x.W2[v]=0}topo=true}
+function rightDir(){const e=cam.matrixWorld.elements,l=Math.hypot(e[0],e[2])||1;return[e[0]/l,0,e[2]/l]}
+function span(set,d){let lo=1e9,hi=-1e9;for(const v of set){if(!VF[v].length)continue;const x=P[v*3]*d[0]+P[v*3+2]*d[2];lo=Math.min(lo,x);hi=Math.max(hi,x)}return[lo,hi]}
+function piece(v0){const seen=new Set([v0]),q=[v0];while(q.length){const v=q.pop();for(const g of VF[v])for(let k=0;k<3;k++){const u=I[g*3+k];if(!seen.has(u)){seen.add(u);q.push(u)}}}return seen}
+
+/* ---------- Действия: одинаковые для себя и для второго человека ---------- */
+let chg=false;const rnd=x=>Math.round(x*1e4)/1e4;
+function apply(x,o){const v=o.slice(1);x.t=performance.now();chg=true;
+ switch(o[0]){
+ case'h':keep();x.on=true;x.tool=v[0];x.r=v[1];x.f=v[2];x.col=lin(v[3]);x.sym=!!v[4];x.c=null;break;
+ case'd':{const c=v.slice(0,3),n=v.slice(3,6);dab(x,c,n,v[6]);if(x.sym)dab(x,mir(c),mir(n),v[6]);x.at=c;break}
+ case'g':x.c=v;weigh(x);break;
+ case'm':x.c=v;x.W.fill(0,0,nV);x.W2.fill(0,0,nV);for(const i of piece(near(v)))x.W[i]=1;break;
+ case'b':{const q=v[3],g=ico(q>.25?4:3),c=v.slice(0,3);x.c=c;x.W.fill(0,0,nV);x.W2.fill(0,0,nV);
+  const put=(c,w)=>{if(nV+2600>MV)return;for(const i of addMesh(g,p=>p.map((y,i)=>c[i]+y*q),x.col))w[i]=1};put(c,x.W);if(x.sym&&Math.abs(c[0])>q*.3)put(mir(c),x.W2);break}
+ case's':if(x.c){shift(x,v,x.tool==='grab'?x.r:0);x.c=x.c.map((y,i)=>y+v[i])}break;
+ case'k':if(x.c){dens(x.c,x.r,.009);weigh(x);shift(x,v,x.r);x.c=x.c.map((y,i)=>y+v[i]);const z=zone(x.c,x.r);relax(z,.15,z.map(()=>1),1)}break;
+ case'f':keep();{const c=lin(v[0]);for(let i=0;i<nV;i++)C.set(c,i*3)}break;
+ case'n':keep();start(v[0],lin(v[1]));break;
+ case'a':{if(nV+16000>MV||nF+32000>MF)break;keep();const sc=v[5],fm=FORMS[v[0]],id=addMesh(ico(5),p=>fm(p).map(y=>y*sc),lin(v[1]));let m=1e9;for(const i of id)m=Math.min(m,P[i*3+1]);
+  for(const i of id){P[i*3]+=v[2];P[i*3+1]+=v[4]-m;P[i*3+2]+=v[3];mark[i]=1}refine(.055,0);mark.fill(0,0,nV);for(const y of all){y.W.fill(0);y.W2.fill(0)}normals();sit();break}
+ case'K':keep();break;
+ case'z':{const set=piece(near(v.slice(0,3))),b=base(set);for(const i of set)for(let k=0;k<3;k++)P[i*3+k]=b[k]+(P[i*3+k]-b[k])*v[3];normals();sit();break}
+ case'x':{const set=piece(near(v));if(set.size>=countAlive())break;keep();removePiece(set);normals();sit();break}
+ case'c':{const set=[...piece(near(v.slice(0,3)))];if(nV+set.length+500>MV||nF+set.length*2+1000>MF)break;keep();copyPiece(set,v.slice(3));normals();sit();break}
+ case'e':x.on=false;x.W.fill(0);x.W2.fill(0);normals();sit()}}
+const act=(...o)=>{o=o.map(x=>typeof x==='number'?rnd(x):x);apply(me,o);tell(o)};
+const busy=()=>all.some(x=>x.on);
+
+/* ---------- Отмена и сохранение ---------- */
+let past=[],next=[];
+const snap=()=>({p:P.slice(0,nV*3),c:C.slice(0,nV*3),i:I.slice(0,nF*3)});
+function load(s){P.set(s.p);C.set(s.c);I.set(s.i);nV=s.p.length/3;nF=s.i.length/3;rebuild();fresh();for(const x of all)if(x.on&&x.c){if(x.tool==='grab')weigh(x);else if(x.tool!=='hook')for(const i of piece(near(x.c)))x.W[i]=1}}
+function keep(){past.push(snap());if(past.length>25)past.shift();next=[];btns()}
+const btns=()=>{const g=live&&!host;$('undo').disabled=!(past.length||g);$('redo').disabled=!(next.length||g)};
+function back(a,b){if(live&&!host){if(conns[0]?.open)conns[0].send({t:a===past?'undo':'redo'});return}if(!a.length||busy())return;mod=performance.now();b.push(snap());load(a.pop());btns();tell(['u']);save(1)}
+let idb=null,sv=0;
+const openDb=new Promise(r=>{try{const q=indexedDB.open('plasticine',1);q.onupgradeneeded=()=>q.result.createObjectStore('w');q.onsuccess=()=>r(idb=q.result);q.onerror=()=>r(null)}catch{r(null)}});
+function save(){if(live&&!host)return;clearTimeout(sv);sv=setTimeout(()=>{try{idb?.transaction('w','readwrite').objectStore('w').put(snap(),'last')}catch{}},500)}
+const savedRefs=()=>openDb.then(d=>new Promise(r=>{if(!d)return r(null);try{const q=d.transaction('w').objectStore('w').get('refs');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}}));
+const saved=()=>openDb.then(d=>new Promise(r=>{if(!d)return r(null);try{const q=d.transaction('w').objectStore('w').get('last');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}}));
+
+/* ---------- Мышь и пальцы ---------- */
+let st=null,cur=null,gest=null,last=0,space=false;const pt=new Map;
+const plane=(x,y,c)=>{const r=ray(x,y),f=cam.getWorldDirection(new THREE.Vector3),t=((c[0]-r.origin.x)*f.x+(c[1]-r.origin.y)*f.y+(c[2]-r.origin.z)*f.z)/r.direction.dot(f);return[0,1,2].map(i=>r.origin.getComponent(i)+r.direction.getComponent(i)*t)};
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+ $('menu').hidden=true;$('new').ariaExpanded='false';cv.focus({preventScroll:true});try{cv.setPointerCapture(e.pointerId)}catch{}
+ pt.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pt.size===2){if(st&&st.kind){if(performance.now()-st.t0<350){me.on=false;load(past.pop());btns();tell(['u']);save(1);st=null}else stop()}st=null;gest=two();return}
+ if(pt.size>2||st)return;
+ const r=ray(e.clientX,e.clientY),h=e.button===0&&!space&&!wait?hit(r.origin,r.direction):null;
+ if(!h){st={cam:e.button===1||(e.button===2&&e.shiftKey)?'pan':'rot',x:e.clientX,y:e.clientY};cv.style.cursor='grabbing';return}
+ if(tool==='del'&&!e.shiftKey){zap(h.p);return}
+ if(tool==='scale'&&!e.shiftKey){sel=h.p.map(rnd);$('psize').value=100;pv0=100;say('Кусочек выбран. Двигай ползунок «Размер кусочка» внизу.');return}
+ if(tool==='copy'&&!e.shiftKey){const set=[...piece(near(h.p))];if(nV+set.length+500>MV){say('Пластилина уже очень много. Убери что-нибудь через «Отменить».');return}
+  const d=rightDir(),[lo,hi]=span(set,d),w=hi-lo+.15;touched=true;act('c',...h.p,...d.map(x=>x*w));save();fit(1);pick('move');say('Копия появилась справа. Перетащи её, куда нужно.');return}
+ const t=e.shiftKey&&tool!=='paint'?'smooth':tool,R0=radius();st={kind:t,c:h.p,at:h.p,x:e.clientX,y:e.clientY,r:t==='move'||t==='ball'?0:R0,t0:performance.now()};
+ touched=true;act('h',t,Math.max(.01,R0),$('force').value/50,$('cols').dataset.now,sym?1:0);
+ if(t==='grab')act('g',...h.p);if(t==='hook')me.c=h.p.map(rnd),act('g',...h.p);if(t==='move')act('m',...h.p);
+ if(t==='ball'){const q=R0*.55;act('b',...h.p.map((x,i)=>x+h.n[i]*q*.45),q)}
+ if(++strokes===3)$('hint').hidden=true;last=performance.now()});
+const two=()=>{const[a,b]=[...pt.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}};
+function turn(dx,dy){orb.th-=dx*.0085;orb.ph=Math.max(.06,Math.min(3.05,orb.ph-dy*.0085));place()}
+function pan(dx,dy){const k=orb.d*Math.tan(cam.fov/114.6)*2/innerHeight,m=cam.matrixWorld.elements;orb.x-=(m[0]*dx-m[4]*dy)*k;orb.y-=(m[1]*dx-m[5]*dy)*k;orb.z-=(m[2]*dx-m[6]*dy)*k;for(const a of'xyz')orb[a]=Math.max(-3,Math.min(3,orb[a]));place()}
+function zoom(f){orb.d=Math.max(1.6,Math.min(14,orb.d*f));place()}
+cv.addEventListener('pointermove',e=>{const p=pt.get(e.pointerId);if(p){p.x=e.clientX;p.y=e.clientY}
+ if(gest&&pt.size===2){const g=two();turn(g.x-gest.x,g.y-gest.y);zoom(gest.d/(g.d||1));gest=g;return}
+ if(st?.cam){(st.cam==='pan'?pan:turn)(e.clientX-st.x,e.clientY-st.y);st.x=e.clientX;st.y=e.clientY;return}
+ if(st){st.x=e.clientX;st.y=e.clientY}
+ cur=e.pointerType==='touch'?null:{x:e.clientX,y:e.clientY};dirty=true});
+function stop(){if(st?.kind){work();act('e');save()}st=null;cv.style.cursor='';dirty=true}
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(!pt.delete(e.pointerId))return;if(gest){if(!pt.size)gest=null;return}stop()});
+cv.addEventListener('pointerleave',()=>{cur=null;dirty=true});
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(Math.max(-120,Math.min(120,e.deltaMode?e.deltaY*30:e.deltaY))*.0016))},{passive:false});
+
+function work(){const now=performance.now(),dt=Math.min(.06,(now-last)/1000);last=now;const t=st.kind,r=st.r;
+ if(t==='grab'||t==='hook'||t==='move'||t==='ball'){
+  const q=plane(st.x,st.y,st.c),d=q.map((x,i)=>x-st.c[i]),l=Math.hypot(...d);if(l<1e-5)return;
+  const n=r?Math.min(12,Math.ceil(l/(r*(t==='hook'?.18:.35)))):1,s=d.map(x=>rnd(x/n));
+  for(let i=0;i<n;i++){act(t==='hook'?'k':'s',...s);st.c=st.c.map((x,j)=>x+s[j])}
+  return}
+ // кисти: проходим путь от прошлой точки до новой
+ const a=st.px??st.x,b=st.py??st.y,ry=ray(st.x,st.y),h=hit(ry.origin,ry.direction);st.px=st.x;st.py=st.y;if(!h)return;
+ const far=Math.hypot(...h.p.map((x,i)=>x-st.at[i])),n=Math.max(1,Math.min(8,Math.ceil(far/(r*.3))));
+ for(let i=1;i<=n;i++){let g=h;if(i<n){const y=ray(a+(st.x-a)*i/n,b+(st.y-b)*i/n);g=hit(y.origin,y.direction);if(!g)continue}
+  act('d',...g.p,...g.n,Math.max(dt/n,n>1?.012:0))}
+ st.at=h.p}
+const zv=new THREE.Vector3(0,0,1),nv=new THREE.Vector3;
+function frame(){requestAnimationFrame(frame);
+ if(inbox.length)hear();if(st?.kind)work();if(chg){chg=false;push()}
+ if(!dirty)return;dirty=false;ringL.visible=false;
+ let spot=null;
+ if(cur&&!st?.cam&&tool!=='move'){const y=ray(cur.x,cur.y),h=st?.kind&&(st.kind==='grab'||st.kind==='hook')?{p:st.c,n:cam.position.clone().sub(nv.set(...st.c)).normalize().toArray()}:hit(y.origin,y.direction);
+  if(!st)cv.style.cursor=h?'crosshair':'grab';
+  if(h)spot=h;if(h&&st?.kind!=='ball'){ringL.visible=true;ringL.position.set(...h.p.map((x,i)=>x+h.n[i]*.01));ringL.quaternion.setFromUnitVectors(zv,nv.set(...h.n));ringL.scale.setScalar(tool==='ball'?radius()*.55:radius()*.8)}}
+ point(spot);R.render(scene,cam);mini()}
+
+/* ---------- Вдвоём: браузеры связаны напрямую (PeerJS) ---------- */
+let live=false,host=false,wait=false,peer=null,conns=[],touched=false,inbox=[],out=[],seq=0,vec={},ver=0,mod=0,sent=0,snapping=false,pending=null,code='',why='',total=1,tries=0,undoQ=[];
+const camv=new Map,names=new Map,tags=new Map,forget=p=>{pres.delete(p);camv.delete(p);names.delete(p)},clearP=()=>{pres.clear();camv.clear();names.clear()};
+const ID=Math.random().toString(36).slice(2,10),who=new Map,rings=new Map,pres=new Map,HUES=['#ffc23d','#7fe3ff','#ff9ad1','#b8f27c'];
+const LS=(k,v)=>{try{if(v===undefined)return localStorage[k]||'';localStorage[k]=v}catch{}return''};
+function tell(o){if(live)out.push(o)}
+function send(m,skip){for(const c of conns)if(c.open&&c!==skip)try{c.send(m)}catch{}}
+function flush(){if(!out.length||!conns.length){out.length=0;return}const o=out.splice(0);vec[ID]=++seq;if(host)mod=performance.now();send({t:'op',p:ID,q:seq,o})}
+const okNum=(a,m)=>a.every(x=>Number.isFinite(x)&&Math.abs(x)<=m),okCol=c=>/^#[0-9a-f]{6}$/i.test(c);
+const good=o=>{if(!Array.isArray(o))return false;const v=o.slice(1);switch(o[0]){
+ case'h':return TOOLS.some(t=>t[0]===v[0])&&v[1]>0&&v[1]<=1.5&&v[2]>=0&&v[2]<=2&&okCol(v[3]);
+ case'd':return v.length===7&&okNum(v,20)&&v[6]<=.1;case'g':case'm':case's':case'k':return v.length===3&&okNum(v,20);
+ case'b':return v.length===4&&okNum(v,20)&&v[3]>0&&v[3]<1;case'f':return okCol(v[0]);case'n':return v[0]in FORMS&&okCol(v[1]);case'a':return v.length===6&&v[0]in FORMS&&okCol(v[1])&&okNum(v.slice(2),20)&&v[5]>.1&&v[5]<=1.5;case'c':return v.length===6&&okNum(v,20);case'K':return v.length===0;case'z':return v.length===4&&okNum(v,20)&&v[3]>=.2&&v[3]<=5;case'x':return v.length===3&&okNum(v,20);case'e':case'u':return true}return false};
+function hear(){for(const m of inbox.splice(0)){if((vec[m.p]||0)>=m.q)continue;vec[m.p]=m.q;
+ let x=who.get(m.p);if(!x){x=mk();who.set(m.p,x);all.push(x)}
+ for(const o of m.o){if(!good(o))continue;if(o[0]==='u'){x.on=false;continue}apply(x,o)}
+ if(host)mod=performance.now()}}
+const pipe=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new S('deflate'))).arrayBuffer());
+function pack(){const map=new Int32Array(nV).fill(-1);let n=0,m=0;for(let v=0;v<nV;v++)if(VF[v].length)map[v]=n++;for(let f=0;f<nF;f++)if(I[f*3]!==I[f*3+1])m++;
+ const b=new ArrayBuffer(8+m*12+n*6+n*3),d=new Uint32Array(b,0,2+m*3),p=new Int16Array(b,8+m*12,n*3),c=new Uint8Array(b,8+m*12+n*6);d[0]=n;d[1]=m;let j=2,pr=0;
+ for(let f=0;f<nF;f++)if(I[f*3]!==I[f*3+1])for(let k=0;k<3;k++){const x=map[I[f*3+k]];d[j++]=x-pr;pr=x}
+ for(let v=0;v<nV;v++)if(map[v]>=0)for(let k=0;k<3;k++){const o=map[v]*3+k;p[o]=Math.max(-32767,Math.min(32767,Math.round(P[v*3+k]*4096)));c[o]=Math.round(Math.sqrt(Math.max(0,Math.min(1,C[v*3+k])))*255)}
+ return{u:new Uint8Array(b),n,m}}
+function unpack(u){const b=u.buffer,h=new Uint32Array(b,0,2),n=h[0],m=h[1];if(n>MV||m>MF||b.byteLength<8+m*12+n*9)throw 0;
+ const d=new Int32Array(b,8,m*3),p=new Int16Array(b,8+m*12,n*3),c=new Uint8Array(b,8+m*12+n*6,n*3),i=new Uint32Array(m*3);let pr=0;for(let k=0;k<m*3;k++){pr+=d[k];if(pr<0||pr>=n)throw 0;i[k]=pr}
+ return{p:Float32Array.from(p,x=>x/4096),c:Float32Array.from(c,x=>(x/255)**2),i}}
+const covers=(a,b)=>Object.keys(b).every(k=>(a[k]||0)>=b[k]);
+async function snapOut(c){snapping=true;try{flush();const v={...vec},k=pack(),u=await pipe(k.u,CompressionStream),m={t:'snap',v:++ver,vec:v,u};sent=performance.now();if(c)c.send(m);else send(m)}catch{}snapping=false}
+const ok=d=>d&&typeof d==='object'&&typeof d.t==='string';
+async function net(d,c){if(!ok(d))return;c.last=performance.now();dirty=true;
+ if(d.t==='op'&&typeof d.p==='string'&&d.p!==ID&&Number.isInteger(d.q)&&Array.isArray(d.o)){if(host){c.pid=d.p;send(d,c)}inbox.push(d)}
+ else if(d.t==='cur'&&typeof d.p==='string'&&d.p!==ID){if(host){c.pid=d.p;send(d,c)}if(d.c)pres.set(d.p,d.c);else pres.delete(d.p);if(Array.isArray(d.v)&&d.v.length===6&&okNum(d.v,50))camv.set(d.p,d.v);if(typeof d.n==='string')names.set(d.p,d.n.slice(0,20))}
+ else if(d.t==='ref'&&typeof d.id==='string'&&d.id.length<24&&d.u){if(host)send(d,c);gotRef(d.id,new Uint8Array(d.u))}
+ else if(d.t==='refdel'&&typeof d.id==='string'){if(host)send(d,c);dropRef(d.id)}
+ else if(d.t==='bye'&&typeof d.p==='string'){forget(d.p);const x=who.get(d.p);if(x?.on)apply(x,['e'])}
+ else if(d.t==='n'&&!host&&Number.isInteger(d.n)){total=d.n;pill()}
+ else if((d.t==='undo'||d.t==='redo')&&host)undoQ.push(d.t);
+ else if(d.t==='sync'&&host)mod=performance.now();
+ else if(d.t==='snap'&&!host&&d.u&&d.vec){try{const m=unpack(await pipe(new Uint8Array(d.u),DecompressionStream));if(!pending||d.v>pending.v)pending={v:d.v,vec:d.vec,m}}catch{}}}
+function count(){total=conns.filter(c=>c.open).length+1;send({t:'n',n:total});pill()}
+function unlink(c){if(!conns.includes(c))return;conns=conns.filter(x=>x!==c);if(c.pid){forget(c.pid);const x=who.get(c.pid);if(x?.on)apply(x,['e']);send({t:'bye',p:c.pid})}count();dirty=true}
+const link=()=>location.origin+location.pathname+'#'+code;
+const where=()=>{if(location.protocol==='file:')return'Сейчас файл открыт прямо с компьютера, а так ссылка работать не может. Сначала выложи файл в интернет (например, на GitHub Pages) и открой страницу оттуда.';
+ let framed=false;try{framed=window.top!==window}catch{framed=true}
+ if(framed||!/^https?:$/.test(location.protocol))return'Похоже, файл открыт в предпросмотре внутри Claude. Там связь между браузерами заблокирована. Выложи файл в интернет (например, на GitHub Pages) и открой страницу оттуда.';return''};
+let openT=0;function stat(t){$('shs').textContent=t;$('shs').hidden=!t}
+function hostStart(){if(!window.Peer){stat('Не загрузилась часть программы для связи. Проверь интернет и обнови страницу.');return}
+ const w=where();if(w){stat(w);return}
+ stat('Создаю ссылку, это занимает несколько секунд…');$('mk').disabled=true;clearTimeout(openT);
+ openT=setTimeout(()=>{if(host&&!peer?.open){stat('Сервер связи не отвечает. Проверь интернет и нажми «Создать ссылку» ещё раз. В некоторых школьных и рабочих сетях такая связь заблокирована.');$('mk').disabled=false;try{peer?.destroy()}catch{}live=host=false;note('')}},15000);code=LS('plastCode')||Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');LS('plastCode',code);
+ try{peer?.destroy()}catch{}note('Создаю ссылку…');live=true;host=true;
+ peer=new Peer('plast-'+code,{debug:0});
+ peer.on('open',()=>{tries=0;clearTimeout(openT);LS('plastShare','1');note('');stat('');$('mk').disabled=false;showShare()});
+ peer.on('connection',c=>{c.on('open',()=>{c.last=performance.now();conns.push(c);snapOut(c);for(const x of refs)try{c.send({t:'ref',id:x.id,u:x.u})}catch{}count()});c.on('data',d=>net(d,c));c.on('close',()=>unlink(c));c.on('error',()=>unlink(c))});
+ peer.on('disconnected',()=>{try{if(!peer.destroyed)peer.reconnect()}catch{}});
+ peer.on('error',e=>{if(e.type==='unavailable-id'&&tries++<12){note('Ссылка ещё занята, жду…');stat('Ссылка ещё занята прошлой вкладкой. Подожди немного, я попробую снова.');setTimeout(()=>{if(host)hostStart()},3000)}else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='unavailable-id'){note('Нет связи с сервером, проверь интернет');stat('Нет связи с сервером. Проверь интернет, я попробую ещё раз через несколько секунд.');setTimeout(()=>{if(host&&!conns.length)hostStart()},5000)}})}
+function hostStop(){LS('plastShare','0');send({t:'bye',p:ID});try{peer?.destroy()}catch{}peer=null;conns=[];live=host=false;clearP();note('');showShare();btns();dirty=true}
+let lostT=0,lostFn=null,ping=0;function join(c0){code=c0;live=true;host=false;wait=true;seq=0;vec={};pending=null;note('Подключаюсь к общей лепке…');btns();
+ try{peer?.destroy()}catch{}peer=new Peer({debug:0});let gone=false;
+ const lost=()=>{if(gone)return;lostFn=null;gone=true;conns=[];clearP();dirty=true;clearTimeout(lostT);
+  if(tries++<40){note(wait?'Жду, когда откроют общую лепку…':'Связь пропала, подключаюсь снова…');wait=true;lostT=setTimeout(()=>join(code),3000)}
+  else{live=false;wait=false;note('');btns();$('hint').textContent='Не получилось подключиться к общей лепке. Попроси прислать ссылку ещё раз. Пока можно лепить одному.';$('hint').hidden=false}};
+ lostFn=lost;peer.on('open',()=>{const c=peer.connect('plast-'+code,{reliable:true});c.on('open',()=>{c.last=performance.now();conns=[c];refs=[];ri=0;drawRef();tries=0;note('Загружаю фигуру…')});c.on('data',d=>net(d,c));c.on('close',lost);c.on('error',lost)});
+ peer.on('error',lost);peer.on('disconnected',()=>{if(!conns.length)lost()})}
+function tick(){if(!live)return;flush();const now=performance.now();
+ if(now-ping>2000){ping=now;send(host?{t:'n',n:total}:{t:'p'})}
+ for(const c of conns)if(now-(c.last||now)>20000){if(host){try{c.close()}catch{}unlink(c)}else lostFn?.()}for(const x of who.values())if(x.on&&now-x.t>4000)apply(x,['e']);
+ if(host){if(undoQ.length&&!busy()){const t=undoQ.shift();t==='undo'?back(past,next):back(next,past)}
+  if(conns.length&&mod>sent&&!snapping&&!busy()&&!inbox.length&&now-mod>700)snapOut()}
+ else if(pending&&!covers(pending.vec,vec)){pending=null;send({t:'sync'})}
+ else if(pending&&!busy()&&!out.length&&!inbox.length&&(pending.vec[ID]||0)>=seq){const p=pending;pending=null;load(p.m);for(const k in p.vec)vec[k]=Math.max(vec[k]||0,p.vec[k]);if(wait){wait=false;note('');past=[];next=[];btns()}}}
+function note(t){why=t;pill()}
+function pill(){const b=$('live');b.hidden=!live&&!why;b.className=host?'go':'';b.style.setProperty('--d',total>1&&!wait?'#7ee07a':'#ffc23d');
+ b.textContent=why||(host?(total>2?'Лепите вместе: '+total:total>1?'Лепите вдвоём':'Ссылка готова, ждём ученика'):total>2?'Лепите вместе: '+total:'Лепите вдвоём')}
+let said='',saidT=0,myName=LS('plastName');const q2=x=>Math.round(x*100)/100,pv=new THREE.Vector3;
+const nameOf=p=>names.get(p)||(host?'Ученик':'Учитель'),hue=k=>HUES[[...k].reduce((a,y)=>a+y.charCodeAt(0),0)%HUES.length];
+function point(h){const now=performance.now();
+ if(live&&conns.length){const p=h?[...h.p.map(q2),...h.n.map(q2),q2(radius()*.8)]:null,v=[orb.th,orb.ph,orb.d,orb.x,orb.y,orb.z].map(q2),k=JSON.stringify([p,v,myName]);
+  if(k!==said){if(now-saidT>50){said=k;saidT=now;send({t:'cur',p:ID,c:p,v,n:myName})}else dirty=true}}
+ for(const x of rings.values())x.visible=false;for(const t of tags.values())t.hidden=true;
+ for(const[k,c]of pres){if(!Array.isArray(c)||c.length!==7||!okNum(c,20))continue;let x=rings.get(k);
+  if(!x){const m=new THREE.MeshBasicMaterial({color:hue(k),depthTest:false,transparent:true});x=new THREE.Group;
+   x.add(new THREE.Mesh(new THREE.TorusGeometry(1,.07,8,48),m),new THREE.Mesh(new THREE.SphereGeometry(.14,16,12),m));x.renderOrder=5;scene.add(x);rings.set(k,x)}
+  x.visible=true;x.position.set(...c.slice(0,3).map((y,i)=>y+c[3+i]*.012));x.quaternion.setFromUnitVectors(zv,nv.set(c[3],c[4],c[5]).normalize());x.scale.setScalar(Math.max(.06,Math.min(1.2,c[6]||.3)));
+  let t=tags.get(k);if(!t){t=document.createElement('div');t.className='tag';t.style.background=hue(k);$('tags').append(t);tags.set(k,t)}
+  pv.set(c[0],c[1],c[2]).project(cam);if(pv.z<1){t.hidden=false;t.textContent=nameOf(k);t.style.transform=`translate(${Math.round((pv.x+1)/2*innerWidth+16)}px,${Math.round((1-pv.y)/2*innerHeight-34)}px)`}}
+ for(const[k,t]of tags)if(!pres.has(k)){t.remove();tags.delete(k)}}
+const mcam=new THREE.PerspectiveCamera(36,1.4,.05,60);let miniOff=false,miniK=null;
+function mini(){miniK=null;if(live)for(const k of camv.keys()){miniK=k;break}
+ $('mini').hidden=!miniK||miniOff;$('miniopen').hidden=!miniK||!miniOff;if(!miniK||miniOff)return;
+ $('mininame').textContent='Так видит: '+nameOf(miniK);$('miniopen').textContent='Показать, как видит '+nameOf(miniK);
+ const v=camv.get(miniK),r=$('minicv').getBoundingClientRect();if(r.width<10)return;const s=Math.sin(v[1]);
+ mcam.position.set(v[3]+v[2]*s*Math.sin(v[0]),v[4]+v[2]*Math.cos(v[1]),v[5]+v[2]*s*Math.cos(v[0]));mcam.lookAt(v[3],v[4],v[5]);mcam.aspect=r.width/r.height;mcam.updateProjectionMatrix();
+ const bv=board.visible,rv=ringL.visible;board.visible=mcam.position.y>board.position.y;ringL.visible=false;const y=innerHeight-r.bottom;
+ R.setScissorTest(true);R.setScissor(r.left,y,r.width,r.height);R.setViewport(r.left,y,r.width,r.height);R.render(scene,mcam);
+ R.setScissorTest(false);R.setViewport(0,0,innerWidth,innerHeight);board.visible=bv;ringL.visible=rv}
+$('minihide').onclick=()=>{miniOff=true;dirty=true};$('miniopen').onclick=()=>{miniOff=false;dirty=true};
+$('minicopy').onclick=()=>{const v=camv.get(miniK);if(v){[orb.th,orb.ph,orb.d,orb.x,orb.y,orb.z]=v;place()}};
+$('nm').value=myName;$('nm').oninput=e=>{myName=e.target.value.trim().slice(0,20);LS('plastName',myName);dirty=true};
+
+/* ---------- Образец: общая картинка ---------- */
+let refs=[],ri=0;
+function drawRef(){const n=refs.length;ri=Math.max(0,Math.min(ri,n-1));const x=refs[ri];
+ $('refimg').hidden=!x;$('refempty').hidden=!!x;if(x)$('refimg').src=x.url;$('refn').textContent=n>1?(ri+1)+' из '+n:'';
+ $('refprev').hidden=$('refnext').hidden=n<2;$('refdel').hidden=!x}
+function keepRefs(){if(live&&!host)return;try{idb?.transaction('w','readwrite').objectStore('w').put(refs.map(x=>({id:x.id,u:x.u})),'refs')}catch{}}
+function gotRef(id,u,mine){if(u.length>4e6||refs.some(x=>x.id===id))return;if(refs.length>=8){const o=refs.shift();URL.revokeObjectURL(o.url)}
+ refs.push({id,u,url:URL.createObjectURL(new Blob([u],{type:'image/jpeg'}))});ri=refs.length-1;drawRef();keepRefs();if(!mine||$('ref').hidden)showRef(true)}
+function dropRef(id){const i=refs.findIndex(x=>x.id===id);if(i<0)return;URL.revokeObjectURL(refs[i].url);refs.splice(i,1);drawRef();keepRefs()}
+function showRef(v){$('ref').hidden=!v;$('refbtn').ariaPressed=String(v)}
+async function addRef(f){if(!f||!/^image\//.test(f.type))return;try{const b=await createImageBitmap(f),k=Math.min(1,1400/Math.max(b.width,b.height)),c=document.createElement('canvas');
+ c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);
+ const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.85)),u=new Uint8Array(await bl.arrayBuffer()),id=ID+Date.now().toString(36);
+ gotRef(id,u,true);if(live)send({t:'ref',id,u})}catch{$('refempty').textContent='Эту картинку не получилось открыть. Попробуй другую.'}}
+$('refbtn').onclick=()=>showRef($('ref').hidden);$('refmin').onclick=()=>showRef(false);
+$('refadd').onclick=$('refempty').onclick=()=>$('reffile').click();
+$('reffile').onchange=async e=>{for(const f of e.target.files)await addRef(f);e.target.value=''};
+$('refprev').onclick=()=>{ri=(ri-1+refs.length)%refs.length;drawRef()};$('refnext').onclick=()=>{ri=(ri+1)%refs.length;drawRef()};
+$('refdel').onclick=()=>{const x=refs[ri];if(!x)return;dropRef(x.id);if(live)send({t:'refdel',id:x.id})};
+addEventListener('paste',async e=>{for(const it of e.clipboardData?.items||[])if(it.type.startsWith('image/')){e.preventDefault();showRef(true);await addRef(it.getAsFile())}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',async e=>{e.preventDefault();for(const f of e.dataTransfer?.files||[])if(f.type.startsWith('image/')){showRef(true);await addRef(f)}});
+{let d=null;const bar=$('refbar'),box=$('ref');
+ bar.onpointerdown=e=>{if(e.target.closest('button'))return;const r=box.getBoundingClientRect();d={x:e.clientX-r.left,y:e.clientY-r.top};bar.setPointerCapture(e.pointerId)};
+ bar.onpointermove=e=>{if(!d)return;box.style.right='auto';box.style.left=Math.max(0,Math.min(innerWidth-80,e.clientX-d.x))+'px';box.style.top=Math.max(0,Math.min(innerHeight-60,e.clientY-d.y))+'px'};
+ bar.onpointerup=bar.onpointercancel=()=>{d=null}}
+drawRef();
+
+function showShare(){const on=host&&peer?.open;$('sh2').hidden=!on;$('mk').hidden=on||(live&&!host);$('copy').hidden=!on;$('stopsh').hidden=!live;
+ $('stopsh').textContent=host?'Закончить':'Отключиться';$('link').value=on?link():'';
+ $('sh1').textContent=live&&!host?'Ты лепишь общую фигуру по ссылке. Позвать ещё кого-то может тот, кто создал ссылку.':on?'Отправь эту ссылку ученику. По ней откроется твоя фигура, и вы будете лепить её вдвоём. Аккаунт ему не нужен.':'Создай ссылку и отправь её ученику. По ней откроется твоя фигура, и вы будете лепить её вдвоём. Аккаунт ему не нужен.'}
+$('invite').onclick=$('live').onclick=()=>{if(!$('invite').hidden||host){showShare();if(!host&&!live)stat(where());$('share').showModal()}};
+$('mk').onclick=()=>hostStart();
+$('copy').onclick=()=>{const t=$('link');navigator.clipboard?.writeText(t.value).then(()=>{$('copy').textContent='Скопировано';setTimeout(()=>$('copy').textContent='Скопировать ссылку',1800)},()=>t.select())??t.select()};
+$('link').onfocus=e=>e.target.select();
+$('stopsh').onclick=()=>{if(host)hostStop();else{clearTimeout(lostT);tries=99;try{peer?.destroy()}catch{}conns=[];live=wait=false;clearP();note('');btns();history.replaceState(null,'',location.pathname);showShare()}};
+
+/* ---------- Кнопки ---------- */
+function pick(t){tool=t;sel=null;$('pz').hidden=t!=='scale';$('sl').hidden=$('fl').hidden=t==='scale';for(const b of $('tools').children)b.ariaChecked=b.dataset.t===t;$('hint').textContent=TOOLS.find(x=>x[0]===t)[3];$('hint').hidden=false;strokes=0;remember()}
+function tint(h){color=lin(h);for(const b of $('cols').querySelectorAll('button'))b.ariaChecked=b.dataset.c===h;$('cols').dataset.now=h;remember()}
+let ready=false;function remember(){if(ready)try{localStorage.plast=JSON.stringify({tool,col:$('cols').dataset.now,size:$('size').value,force:$('force').value,sym})}catch{}}
+function mirror(v){sym=v;$('sym').ariaPressed=String(v);remember()}
+$('tools').onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.t)};
+$('cols').onclick=e=>{const b=e.target.closest('button');if(b)tint(b.dataset.c)};
+$('own').oninput=e=>tint(e.target.value);$('own').onclick=e=>tint(e.target.value);
+$('size').oninput=$('force').oninput=remember;
+$('fill').onclick=()=>{if(wait)return;touched=true;act('f',$('cols').dataset.now);save()};
+$('undo').onclick=()=>back(past,next);$('redo').onclick=()=>back(next,past);
+$('sym').onclick=()=>mirror(!sym);
+function fit(only){const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let v=0;v<nV;v++)if(VF[v].length)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],P[v*3+k]);hi[k]=Math.max(hi[k],P[v*3+k])}
+ if(lo[0]>hi[0])return;const c=lo.map((x,k)=>(x+hi[k])/2),rr=Math.hypot(...hi.map((x,k)=>x-lo[k]))/2,need=Math.max(home.d,rr*2.9);
+ if(only&&orb.d>=need)return;orb.x=c[0];orb.y=Math.max(0,c[1]-.15);orb.z=c[2];orb.d=Math.min(14,Math.max(only?orb.d:0,need));place()}
+const front=()=>{Object.assign(orb,home,{th:0});fit();place()};$('home').onclick=front;
+$('new').onclick=()=>{const m=$('menu');m.hidden=!m.hidden;$('new').ariaExpanded=String(!m.hidden)};
+$('menu').onclick=e=>{const b=e.target.closest('button');if(!b||busy()||wait)return;touched=true;$('menu').hidden=true;$('new').ariaExpanded='false';
+ if(b.dataset.s){act('n',b.dataset.s,$('cols').dataset.now);save();return}
+ if(nV+16000>MV){say('Пластилина уже очень много. Убери что-нибудь через «Отменить».');return}
+ const vs=[];for(let v=0;v<nV;v++)if(VF[v].length)vs.push(v);const d=rightDir(),[,hi]=span(vs,d);let cx=0,cz=0;for(const v of vs){cx+=P[v*3];cz+=P[v*3+2]}cx/=vs.length;cz/=vs.length;
+ const sc=1,R={ball:1.05,cube:.85,roll:1.45,cake:1.2}[b.dataset.a]*sc,k=hi-(cx*d[0]+cz*d[2])+R+.2;
+ act('a',b.dataset.a,$('cols').dataset.now,cx+d[0]*k,cz+d[2]*k,board.position.y-.01,sc);save();fit(1);pick('move');say('Новый кусочек появился справа. Перетащи его, куда нужно.')};
+let sel=null,pv0=100;
+function zap(p){const set=piece(near(p));if(set.size>=countAlive()){say('Это последний кусочек. Чтобы начать заново, нажми «Кусочек» вверху.');return}touched=true;act('x',...p);save();say('Кусочек убран. Если ошиблись, нажми «Отменить».')}
+$('psize').onpointerdown=$('psize').onkeydown=()=>{if(sel&&!busy())act('K')};
+$('psize').oninput=e=>{if(!sel){say('Сначала нажми на кусочек, который хочешь уменьшить или увеличить.');e.target.value=100;return}
+ const v=+e.target.value,f=rnd(v/pv0);pv0=v;if(Math.abs(f-1)<1e-3)return;const set=piece(near(sel)),b=base(set);
+ let rr=0;for(const i of set)rr=Math.max(rr,Math.hypot(P[i*3]-b[0],P[i*3+1]-b[1],P[i*3+2]-b[2]));if(f>1&&rr*f>4)return;
+ touched=true;act('z',...sel,f);sel=sel.map((x,k)=>rnd(b[k]+(x-b[k])*f));save()};
+$('psize').onchange=()=>fit(1);
+function say(t){$('hint').textContent=t;$('hint').hidden=false;strokes=0}
+$('help').onclick=()=>$('info').showModal();
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
+let png=null,dl=null;
+$('shot').onclick=()=>{ringL.visible=false;R.render(scene,cam);cv.toBlob(b=>{if(!b)return;png=b;const f=new FileReader;f.onload=()=>{$('pic').src=f.result;$('photo').showModal()};f.readAsDataURL(b)})};
+function stl(){let n=0;for(let f=0;f<nF;f++)if(I[f*3]!==I[f*3+1])n++;const d=new DataView(new ArrayBuffer(84+n*50));d.setUint32(80,n,true);let o=84;
+ for(let f=0;f<nF;f++){if(I[f*3]===I[f*3+1])continue;o+=12;for(let k=0;k<3;k++){const v=I[f*3+k]*3;for(const x of[P[v],-P[v+2],P[v+1]]){d.setFloat32(o,x*25,true);o+=4}}o+=2}return new Blob([d.buffer],{type:'model/stl'})}
+const give=(name,blob)=>{const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+$('savepng').onclick=()=>give('plastilin.png',png);$('savestl').onclick=()=>give('plastilin.stl',stl());
+$('savepng').hidden=$('savestl').hidden=false;$('msg').textContent='Файл STL подходит для 3D-печати и Blender.';
+addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;const k=e.code;
+ if((e.ctrlKey||e.metaKey)&&k==='KeyZ'){e.preventDefault();e.shiftKey?back(next,past):back(past,next);return}
+ if((e.ctrlKey||e.metaKey)&&k==='KeyY'){e.preventDefault();back(next,past);return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(/^Digit\d$/.test(k)){pick(TOOLS[(+k[5]+9)%10][0])}
+ else if(k==='BracketLeft'||k==='BracketRight'){$('size').value=+$('size').value+(k==='BracketLeft'?-5:5);remember();dirty=true}
+ else if(k==='KeyX')mirror(!sym);else if(k==='KeyF')front();
+ else if(k==='Escape')$('menu').hidden=true;
+ else if((k==='Delete'||k==='Backspace')&&cur&&!busy()&&!wait){const y=ray(cur.x,cur.y),h=hit(y.origin,y.direction);if(h){e.preventDefault();zap(h.p)}}
+ else if(document.activeElement===cv){const s=24;if(k==='Space'){space=true;e.preventDefault()}else if(k==='ArrowLeft')turn(-s,0);else if(k==='ArrowRight')turn(s,0);else if(k==='ArrowUp')turn(0,-s);else if(k==='ArrowDown')turn(0,s)}});
+addEventListener('keyup',e=>{if(e.code==='Space')space=false});
+addEventListener('resize',()=>{if(R)size()});
+
+(async()=>{
+ try{if(!window.THREE)throw 0;initGL()}catch{$('load').textContent='Не получилось включить 3D. Обнови страницу или открой её в свежем Chrome, Edge, Firefox или Safari.';return}
+ let o={};try{o=JSON.parse(localStorage.plast||'{}')}catch{}
+ if(o.size)$('size').value=o.size;if(o.force)$('force').value=o.force;
+ tint(/^#[0-9a-f]{6}$/i.test(o.col)?o.col:COLS[0][1]);pick(TOOLS.some(t=>t[0]===o.tool)?o.tool:'grab');mirror(!!o.sym);ready=true;
+ size();place();
+
+ const s=await Promise.race([saved(),new Promise(r=>setTimeout(r,2500))]);
+ try{if(s?.i?.length&&s.p.length<=P.length)load(s);else start('ball',color)}catch{start('ball',color)}
+ try{const a=await Promise.race([savedRefs(),new Promise(r=>setTimeout(r,1500))]);if(Array.isArray(a))for(const x of a)if(x?.id&&x.u)gotRef(x.id,new Uint8Array(x.u),true)}catch{}
+ if(window.Peer){$('invite').hidden=false;const m=/^#([a-z2-9]{8})$/.exec(location.hash);
+  if(m&&m[1]!==LS('plastCode'))join(m[1]);else if((m||LS('plastShare')==='1')&&!where())hostStart()}
+ setInterval(tick,90);
+ btns();$('load').hidden=true;frame()})();
+}
+</script>
+</body>
+</html>
